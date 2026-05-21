@@ -61,7 +61,7 @@ def forecast_weather(city:str,days: int=1):
         "language":"zh-CN",
         "unit":"c",
         "start":0,
-        "days":3  
+        "days":3
     }
     headers = {
         "user-agent":
@@ -104,7 +104,7 @@ if history_message == []:
                 <Rule>
                 现在有三个工具,分别是查询天气和查询时间和查询未来三天天气
                 当用户提问今天以及目前天气如何时,调用get_weather函数
-                当用户提问未来三天的天气如何时,先调用get_current_time函数获取当地时间,再调用forecast_weather函数
+                当用户提问未来两天(不管是一天还是多天)的天气如何时,都先调用get_current_time函数获取当地时间,再调用forecast_weather函数
                 当用户提问当前时间是几时或者需要用到当时天气时,调用get_current_time函数
                 当你不知道用户的问题时,你可以直接回答"我不确定",不要随便给答案,当你发现你调用函数
                 错误的时候,你可以自己重新去思考该调用什么函数,不要随便调用其他函数
@@ -175,7 +175,8 @@ tools = [
 def run_agent(question:str):
     history_message.append({"role":"user","content":question})
     for stage in range(5):
-        try:     
+        msg_count_before = len(history_message)
+        try:
             response = client.chat.completions.create(
             model = "deepseek-chat",
             messages = history_message,
@@ -195,12 +196,9 @@ def run_agent(question:str):
                     history_message.append({"role":"tool",
                                         "content":result,
                                         "tool_call_id":tool_call.id})
-        except ConnectionError:
-            history_message.pop()
-            print("连接失败，请稍后重试")
         except Exception as e:
-            history_message.pop()
-            print(f"发生{e}错误")
+            del history_message[msg_count_before:]
+            print(f"发生{e}错误，已回滚本轮消息")
     return "已经达到最大查询轮"
         
 while True:
